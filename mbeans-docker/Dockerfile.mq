@@ -1,0 +1,5 @@
+# https://developer.ibm.com/tutorials/mq-connect-app-queue-manager-containers/
+FROM ibmcom/mq
+env LICENSE accept
+env MQ_QMGR_NAME QM1
+env MQ_APP_PASSWORD passw0rd

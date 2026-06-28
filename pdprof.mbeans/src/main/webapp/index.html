@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBEANS TOOL</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; font-family: sans-serif; overflow: hidden; user-select: none; }
+
+        .container { display: flex; flex-direction: column; height: 100vh; }
+
+        /* ツールバー */
+        .toolbar {
+            height: 40px; background: #f3f3f3; border-bottom: 1px solid #ddd;
+            display: flex; align-items: center; padding: 0 15px; justify-content: space-between;
+        }
+
+        /* アイコンボタンエリア */
+        .layout-buttons { display: flex; gap: 8px; }
+        .icon-btn {
+            width: 28px; height: 24px; border: 1.5px solid #666;
+            border-radius: 4px; cursor: pointer; display: flex; background: #fff;
+            padding: 2px;
+        }
+        .icon-btn:hover { background: #e6e6e6; }
+        .icon-btn.inactive { opacity: 0.3; }
+
+        /* アイコンの図形CSS */
+        .btn-left::before { content: ""; width: 35%; height: 100%; background: #666; border-radius: 1px 0 0 1px; }
+        .btn-center::after { content: ""; width: 100%; height: 40%; background: #666; margin-top: auto; border-radius: 0 0 1px 1px; }
+        .btn-right::after { content: ""; width: 35%; height: 100%; background: #666; margin-left: auto; border-radius: 0 1px 1px 0; }
+
+        /* メインエリア */
+        .main-content { display: flex; flex: 1; overflow: hidden; position: relative; }
+        
+        /* 【変更点】leftPane のみ padding を 0 にし、iframeが隙間なく広がるように設定。
+           また、スクロールバーが二重に出るのを防ぐため overflow: hidden; にしています。
+        */
+        .column { height: 100%; overflow-y: auto; padding: 15px; background: #f8f8f8; }
+        #leftPane { padding: 0; overflow: hidden; } 
+        #centerPane { padding: 0; overflow: hidden; } 
+        
+        .center-pane { flex: 1; background: #fff; border-left: 1px solid #eee; border-right: 1px solid #eee; }
+        
+        /* リサイザー */
+        .resizer { width: 6px; cursor: col-resize; background: #eee; z-index: 5; }
+        .resizer:hover { background: #007acc; }
+        
+        .hidden { display: none !important; }
+
+        /* 【追加】iframeのスタイル設定（親要素いっぱいに広げる） */
+        .pane-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* 【追加】リサイズ中のiframe対策用クラス
+           リサイズ中にマウスがiframeの上に乗ると、マウス移動イベントが
+           iframe内に吸い取られてリサイズがガクガクしたり止まったりします。
+           リサイズ中だけ pointer-events: none; を付与してそれを防ぎます。
+        */
+        .resizing iframe {
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="toolbar">
+            <div></div>
+            <div class="layout-buttons">
+                <button class="icon-btn btn-left" id="toggleLeft"></button>
+                <button class="icon-btn btn-right" id="toggleRight"></button>
+            </div>
+        </header>
+
+        <div class="main-content" id="mainContent">
+            <div class="column" id="leftPane" style="width: 500px;">
+                <iframe class="pane-iframe" src="/IBMJMXConnectorREST/api"></iframe>
+            </div>
+            <div class="resizer" id="leftResizer"></div>
+            <div class="column center-pane" id="centerPane">
+                <iframe class="pane-iframe" src="info"></iframe>
+            </div>
+            <div class="resizer" id="rightResizer"></div>
+            <div class="column" id="rightPane" style="width: 500px;">
+                <iframe class="pane-iframe" src="posttool.jsp"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- リサイズ処理 ---
+        const mainContent = document.getElementById('mainContent');
+        const leftPane = document.getElementById('leftPane');
+        const rightPane = document.getElementById('rightPane');
+        const leftResizer = document.getElementById('leftResizer');
+        const rightResizer = document.getElementById('rightResizer');
+
+        function setupResizer(resizer, pane, isLeft) {
+            resizer.onmousedown = (e) => {
+                // 【追加】リサイズ開始時にmain-contentにクラスを付与（iframeのマウス判定を無効化）
+                mainContent.classList.add('resizing');
+
+                document.onmousemove = (e) => {
+                    const rect = mainContent.getBoundingClientRect();
+                    const newWidth = isLeft ? e.clientX - rect.left : rect.right - e.clientX;
+                    if (newWidth > 50) pane.style.width = newWidth + 'px';
+                };
+                
+                document.onmouseup = () => { 
+                    document.onmousemove = null; 
+                    // 【追加】リサイズ終了時にクラスを削除
+                    mainContent.classList.remove('resizing');
+                };
+            };
+        }
+        setupResizer(leftResizer, leftPane, true);
+        setupResizer(rightResizer, rightPane, false);
+
+        // --- 表示切替処理 ---
+        document.getElementById('toggleLeft').onclick = () => {
+            leftPane.classList.toggle('hidden');
+            leftResizer.classList.toggle('hidden');
+            document.getElementById('toggleLeft').classList.toggle('inactive');
+        };
+        document.getElementById('toggleRight').onclick = () => {
+            rightPane.classList.toggle('hidden');
+            rightResizer.classList.toggle('hidden');
+            document.getElementById('toggleRight').classList.toggle('inactive');
+        };
+    </script>
+</body>
+</html>

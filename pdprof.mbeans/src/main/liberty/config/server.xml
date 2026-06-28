@@ -1,0 +1,92 @@
+<!-- 
+ (C) Copyright IBM Corporation 2017.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<server description="Sample Servlet server">
+    <featureManager>
+        <feature>javaee-7.0</feature>
+        <feature>restConnector-2.0</feature>
+        <feature>adminCenter-1.0</feature>
+    </featureManager>
+    
+    <httpEndpoint httpPort="9080" httpsPort="9443" id="defaultHttpEndpoint" />
+
+    <basicRegistry id="basic">
+        <user name="wsadmin" password="passw0rd" />
+        <user name="reader" password="passw0rd" />
+    </basicRegistry>
+    <administrator-role>
+        <user>wsadmin</user>
+    </administrator-role>
+    <reader-role>
+        <user>reader</user>
+    </reader-role>
+
+    <fileset dir="/home/keniooi/wlp/usr/shared/resources/db2/" id="Db2Files" includes="*.jar"/>
+    <library filesetRef="Db2Files" id="Db2Lib"/>
+    <jdbcDriver id="Db2Driver" libraryRef="Db2Lib"/>
+    <!-- jndiName derby is from original application which is developed with derby. -->
+    <dataSource id="PdprofDataSource" jdbcDriverRef="Db2Driver" jndiName="jdbc/derbyEmbedded" type="javax.sql.XADataSource" queryTimeout="112s" syncQueryTimeoutWithTransactionTimeout="false">
+        <connectionManager maxPoolSize="5" minPoolSize="2"/>
+        <properties.db2.jcc databaseName="PDPROF" 
+                      serverName="localhost" portNumber="50000"
+                      user="db2inst1" password="passw0rd"/>
+    </dataSource>
+
+    <!-- curl -O https://repo1.maven.org/maven2/com/ibm/mq/wmq.jmsra/9.4.5.1/wmq.jmsra-9.4.5.1.rar -->
+    <resourceAdapter id="mqJms" location="/home/keniooi/wlp/usr/shared/resources/mq/wmq.jmsra-9.4.5.1.rar">
+        <classloader apiTypeVisibility="spec, ibm-api, api, third-party"/>       
+    </resourceAdapter>
+
+    <jmsActivationSpec authDataRef="appAuth" id="jms/PdprofMdb">
+		<properties.mqJms channel="DEV.APP.SVRCONN" destinationRef="Q3" hostName="localhost" port="1414" queueManager="QM1" transportType="CLIENT"/>
+	</jmsActivationSpec>
+	
+	<jmsQueueConnectionFactory connectionManagerRef="ConMgr6" containerAuthDataRef="appAuth" jndiName="QCF">
+		<properties.mqJms channel="DEV.APP.SVRCONN" hostName="localhost" port="1414" queueManager="QM1" transportType="CLIENT"/>
+	</jmsQueueConnectionFactory>
+	<connectionManager id="ConMgr6" maxPoolSize="5"/>
+	<authData id="appAuth" password="passw0rd" user="app"/>
+
+	<jmsQueue jndiName="Q1">
+		<properties.mqJms baseQueueManagerName="QM1" baseQueueName="DEV.QUEUE.1"/>
+	</jmsQueue>
+
+	<jmsQueue id="Q2" jndiName="Q2">
+		<properties.mqJms baseQueueManagerName="QM1" baseQueueName="DEV.QUEUE.2"/>
+	</jmsQueue>
+
+	<jmsQueue id="Q3" jndiName="Q3">
+		<properties.mqJms baseQueueManagerName="QM1" baseQueueName="DEV.QUEUE.3"/>
+	</jmsQueue>
+    
+    <webApplication id="mbeans" location="mbeans.war" name="mbeans">
+        <application-bnd>
+    		<security-role name="admin-role">
+    			<user name="wsadmin"/>
+    		</security-role>
+    	</application-bnd>
+    </webApplication>
+
+    <enterpriseApplication id="datasource" location="datasource.ear" name="datasource">
+    	<application-bnd>
+    		<security-role name="admin-role">
+    			<user name="wsadmin"/>
+    		</security-role>
+    	</application-bnd>
+    </enterpriseApplication>
+
+    <webApplication id="jms" location="jms.war" name="jms"/>
+
+</server>
