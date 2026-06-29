@@ -6,7 +6,8 @@
     </featureManager>
     
     <httpEndpoint httpPort="9080" httpsPort="9443" id="defaultHttpEndpoint" host="*" />
-
+    <ssl id="defaultSSLConfig" verifyHostname="false" />
+    
     <basicRegistry id="basic">
         <user name="wsadmin" password="passw0rd" />
         <user name="reader" password="passw0rd" />
