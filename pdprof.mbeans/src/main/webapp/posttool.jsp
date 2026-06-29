@@ -68,7 +68,7 @@
 Set environment variables before using cURL command.
 
 export ADMIN=wsadmin:passw0rd
-export SERVER_URL=https://localhost:9443
+export SERVER_URL=<span id="currentServerUrl">https://localhost:9443</span>
     </div>
 </div>
 
@@ -158,6 +158,17 @@ export SERVER_URL=https://localhost:9443
             responseOutput.textContent = `プロキシサーバーとの通信に失敗しました。\n原因: ${error.message}`;
         }
     }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        // 現在の「プロトコル + ホスト名 + ポート番号」を取得
+        const currentOrigin = window.location.origin;
+        
+        // span要素をピンポイントで取得して中身を書き換え
+        const serverUrlSpan = document.getElementById('currentServerUrl');
+        if (serverUrlSpan) {
+            serverUrlSpan.textContent = currentOrigin;
+        }
+    });
 </script>
 
 </body>
